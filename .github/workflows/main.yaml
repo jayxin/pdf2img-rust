@@ -3,6 +3,7 @@ name: Build pdf2img (static linux amd64 + arm64)
 on:
   push:
     branches: [ main, master ]
+    tags: [ 'v*' ]          # 新增：打 tag 时触发（用于发 Release）
   pull_request:
     branches: [ main, master ]
   workflow_dispatch:
@@ -52,3 +53,33 @@ jobs:
         with:
           name: pdf2img-${{ matrix.target }}
           path: target/${{ matrix.target }}/release/pdf2img
+
+  # ============ 新增：Release job ============
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')   # 仅打 tag 时执行
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write                          # 上传 Release 资源需要写权限
+
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Rename binaries for release
+        run: |
+          mkdir -p dist
+          cp artifacts/pdf2img-x86_64-unknown-linux-musl/pdf2img dist/pdf2img-x86_64-linux-musl
+          cp artifacts/pdf2img-aarch64-unknown-linux-musl/pdf2img dist/pdf2img-aarch64-linux-musl
+          chmod +x dist/*
+          ls -lh dist
+
+      - name: Upload to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          # 若需要自动生成 changelog，可加：
+          # generate_release_notes: true
