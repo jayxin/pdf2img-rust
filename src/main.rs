@@ -1,4 +1,4 @@
-use clap::Parser;
+use clap::{Parser, ValueEnum};
 use pdf_oxide::api::Pdf;
 use pdf_oxide::rendering::{ImageFormat, RenderOptions};
 use std::path::PathBuf;
@@ -17,6 +17,36 @@ struct Args {
     /// 结束页码 (包含，默认到最后一页)
     #[arg(short = 'l', long)]
     last: Option<usize>,
+
+    /// 输出图片格式
+    #[arg(long, value_enum, default_value = "png")]
+    format: OutputFormat,
+
+    /// 渲染 DPI
+    #[arg(long, default_value_t = 300)]
+    dpi: u32,
+}
+
+#[derive(Clone, Copy, Debug, ValueEnum)]
+enum OutputFormat {
+    Png,
+    Jpeg,
+}
+
+impl OutputFormat {
+    fn to_image_format(self) -> ImageFormat {
+        match self {
+            OutputFormat::Png => ImageFormat::Png,
+            OutputFormat::Jpeg => ImageFormat::Jpeg,
+        }
+    }
+
+    fn extension(self) -> &'static str {
+        match self {
+            OutputFormat::Png => "png",
+            OutputFormat::Jpeg => "jpg",
+        }
+    }
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -52,12 +82,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         total_pages, first, last, export_count, digits
     );
 
-    // 4. 配置渲染选项：输出 JPEG
-    //let mut render_options = RenderOptions::with_dpi(150);
-    //render_options.format = ImageFormat::Jpeg;
-    //render_options.jpeg_quality = 90;
-    let mut render_options = RenderOptions::with_dpi(300);
-    render_options.format = ImageFormat::Png;
+    // 4. 配置渲染选项：格式与 DPI 由命令行指定
+    let mut render_options = RenderOptions::with_dpi(args.dpi);
+    render_options.format = args.format.to_image_format();
 
     // 5. 循环渲染并保存
     for page_num in first..=last {
@@ -72,7 +99,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         };
 
         let export_index = page_num - first + 1;
-        let filename = format!("page_{:0width$}.png", export_index, width = digits);
+        let filename = format!(
+            "page_{:0width$}.{}",
+            export_index,
+            args.format.extension(),
+            width = digits
+        );
 
         if let Err(e) = image.save(&filename) {
             eprintln!("保存 {} 失败: {}", filename, e);
