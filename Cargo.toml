@@ -1,0 +1,8 @@
+[package]
+name = "pdf2img"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+pdf_oxide = { version = "0.3", features = ["rendering"] }
+clap = { version = "4.5", features = ["derive"] }
