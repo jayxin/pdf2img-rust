@@ -53,9 +53,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     );
 
     // 4. 配置渲染选项：输出 JPEG
-    let mut render_options = RenderOptions::with_dpi(150);
-    render_options.format = ImageFormat::Jpeg;
-    render_options.jpeg_quality = 90;
+    //let mut render_options = RenderOptions::with_dpi(150);
+    //render_options.format = ImageFormat::Jpeg;
+    //render_options.jpeg_quality = 90;
+    let mut render_options = RenderOptions::with_dpi(300);
+    render_options.format = ImageFormat::Png;
 
     // 5. 循环渲染并保存
     for page_num in first..=last {
@@ -70,7 +72,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         };
 
         let export_index = page_num - first + 1;
-        let filename = format!("page_{:0width$}.jpeg", export_index, width = digits);
+        let filename = format!("page_{:0width$}.png", export_index, width = digits);
 
         if let Err(e) = image.save(&filename) {
             eprintln!("保存 {} 失败: {}", filename, e);
